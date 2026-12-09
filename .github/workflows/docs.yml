@@ -1,0 +1,24 @@
+name: Documentation
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify planning baseline
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          names = ('CHANGELOGS.md', 'IMPLEMENTED FEATURES.md', 'PLANNED FEATURES.md', 'ROADMAP.md', 'COMPETITIVE-OBJECTIVES.md', 'INTEGRATIONS.md')
+          for n in names:
+              s = Path('docs', n).read_text(encoding='utf-8')
+              assert s.startswith('# ') and len(s) > 200, n
+          assert 'planning baseline' in Path('README.md').read_text().lower()
+          assert 'GNU AFFERO GENERAL PUBLIC LICENSE' in Path('LICENSE').read_text()
+          print('Documentation baseline verified; not runtime tests.')
+          PY
