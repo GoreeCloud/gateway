@@ -1,0 +1,1 @@
+{"listen":"127.0.0.1:19080","routes":[{"id":"demo","host":"demo.test","path":"/","upstream":"http://127.0.0.1:19081"}]}

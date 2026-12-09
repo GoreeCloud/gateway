@@ -1,0 +1,21 @@
+name: Engine
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./cmd/gateway
+      - run: ./gateway validate examples/local.json
+      - run: python3 tests/smoke.py ./gateway
