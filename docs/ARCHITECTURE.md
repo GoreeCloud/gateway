@@ -11,6 +11,7 @@ Console, command line, API, MCP ──► Control ──► store
 ```
 
 - **Engine:** receives requests and follows one checked version of the rules. It cannot change them.
+- **Private keys** are held by the engine alone. The reason is in the [threat model](THREAT-MODEL.md).
 - **Control:** drafts, checks, compares, applies and undoes, in a separate process with its own user. If it stops, traffic goes on.
 - **Discovery reader:** a separate, read-only process that turns a container engine's list into plain facts.
 
@@ -32,7 +33,7 @@ One checked, versioned form in JSON is the truth. The console, command line and 
 
 ## What Codi needs first
 
-Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests, SQLite and sign-in. It does not have streaming over HTTP, WebSockets, HTTP/2, compression or HTTP/3. These are built into Codi.
+Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests, SQLite and sign-in. It does not have streaming over HTTP, WebSockets, HTTP/2, compression, HTTP/3, private sockets, client certificates, several certificates on one address, or certificate requests for ACME. These are built into Codi.
 
 ## Outside parts
 
@@ -45,12 +46,11 @@ Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests,
 
 ## Open questions
 
-- Whether private keys live in a process of their own.
 - The exact form of the text file that people can write by hand.
 
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T10:36:47+00:00 |
+| Last edited | 2026-12-25T11:27:17+00:00 |

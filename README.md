@@ -35,6 +35,7 @@ Gateway first manages an existing Caddy safely. Its own engine follows and has t
 - [Roadmap](docs/ROADMAP.md)
 - [Planned features](docs/PLANNED%20FEATURES.md) and [implemented features](docs/IMPLEMENTED%20FEATURES.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Threat model](docs/THREAT-MODEL.md)
 - [Integrations](docs/INTEGRATIONS.md)
 - [Competitive objectives](docs/COMPETITIVE-OBJECTIVES.md)
 - [Security and privacy](SECURITY.md)
@@ -51,6 +52,6 @@ Your Gateway will use your own servers, names, keys and accounts. No GoreeCloud 
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T10:36:47+00:00 |
+| Last edited | 2026-12-25T11:27:17+00:00 |
