@@ -6,12 +6,13 @@ Researched on December 25, 2026. Nothing is built, so nothing here says that Gat
 
 | Seen in 2026 | Source | What Gateway must pass |
 | --- | --- | --- |
-| One user could receive another's answer through a shared connection in Traefik; the report names the same root cause in Caddy | [CVE-2026-71324](https://advisories.gitlab.com/golang/github.com/traefik/traefik/CVE-2026-71324/) | No answer crosses from one visitor to another |
-| Header names in another spelling got past Traefik's identity check | [CVE-2026-88879](https://access.redhat.com/security/cve/cve-2026-88879) | Identity headers are removed in every spelling |
-| A redirect dropped sign-in and address limits in Traefik 3.7 | [CVE-2026-88877](https://www.thehackerwire.com/vulnerability/CVE-2026-88877/) | A redirect can never remove an access check |
-| A sign-in check and a proxy on one route could use the wrong connection in Caddy | [GHSA-6365-7ppr-5r92, in Caddy's releases](https://github.com/caddyserver/caddy/releases) | Access checks and services never share connections |
+| One visitor could receive another's answer through a shared connection | [Traefik 3ccp](https://github.com/traefik/traefik/security/advisories/GHSA-3ccp-42pg-hgv6) | No answer crosses from one visitor to another |
+| Header names in another spelling got past the identity check | [Traefik rf44](https://github.com/traefik/traefik/security/advisories/GHSA-rf44-j88r-hh8c), [Caddy f59h](https://github.com/caddyserver/caddy/security/advisories/GHSA-f59h-q822-g45g) | Identity headers are removed in every spelling |
+| A redirect led to a protected service without sign-in | [Traefik cjr6](https://github.com/traefik/traefik/security/advisories/GHSA-cjr6-pf59-jq29) | A redirect can never remove an access check |
+| A sign-in check and a proxy on one route could use the wrong connection | [Caddy 6365](https://github.com/caddyserver/caddy/security/advisories/GHSA-6365-7ppr-5r92) | Access checks and services never share connections |
+| Client certificates were silently not asked for | [Caddy hffm](https://github.com/caddyserver/caddy/security/advisories/GHSA-hffm-g8v7-wrv7), [Traefik m3gr](https://github.com/traefik/traefik/security/advisories/GHSA-m3gr-xf9r-m4pm) | A site whose protection cannot be loaded does not start |
 
-Each fault is checked against the maker's own notice before it becomes a test.
+These are the makers' own notices. All 22 kinds of fault are in the [threat model](THREAT-MODEL.md).
 
 ## What people ask for
 
@@ -35,6 +36,6 @@ Same machine, rules and encryption: requests in a second, slowest answers, memor
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T10:36:47+00:00 |
+| Last edited | 2026-12-25T11:27:17+00:00 |
