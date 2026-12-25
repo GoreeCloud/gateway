@@ -6,23 +6,23 @@ None of these exist yet. Stages are explained in the [roadmap](ROADMAP.md).
 
 | Feature | Stage | Done when |
 | --- | --- | --- |
-| One Reading | 2 | A shared set of ambiguous requests is refused, and no rule sees a different path, host or header than the service receives |
-| Twin Run | 2 | A planted difference of every kind is found without using private data |
-| SafeApply | 1 | Bad syntax, a dead target, a broken sign-in and a lost certificate are each refused or undone |
-| Route Doctor | 1 | It names the right cause for each planted fault |
-| Access Simulator | 1 | Its answer matches the engine for every test case |
-| Exposure Ledger | 1 | A newly public route is impossible without an entry |
-| RouteVision, a picture of a request's real path | 1 | It is drawn from real measurements and is readable without color |
+| One Reading | 1 | A shared set of ambiguous requests is refused, and no rule sees a different path, host or header than the service receives |
+| Twin Run | 1 | A planted difference of every kind is found without using private data |
+| SafeApply | 2 | Bad syntax, a dead target, a broken sign-in and a lost certificate are each refused or undone |
+| Route Doctor | 2 | It names the right cause for each planted fault |
+| Access Simulator | 2 | Its answer matches the engine for every test case |
+| Exposure Ledger | 2 | A newly public route is impossible without an entry |
+| RouteVision, a picture of a request's real path | 2 | It is drawn from real measurements and is readable without color |
 | Migration Studio for Caddy, Nginx, Nginx Proxy Manager and Traefik | 4 | No line it cannot convert is dropped in silence |
 
 ## Advanced
 
 | Feature | Stage | Done when |
 | --- | --- | --- |
-| HTTP/1.1, HTTP/2, WebSockets, server events, gRPC and streaming | 2 | Files larger than memory pass, and a slow reader does not harm others |
-| Automatic certificates through ACME, by HTTP and DNS, with wildcards and short-lived certificates | 2 | Renewal, a refusal and an unreachable issuer are tested |
-| Routes by host, path, method, header and body, redirects, rewrites, static files, compression | 2 | Each has tests for a match and for a refusal |
-| Sign-in at the door, address lists, client certificates, rate and size limits | 2 | Protected routes stay closed when sign-in cannot be checked |
+| HTTP/1.1, HTTP/2, WebSockets, server events, gRPC and streaming | 1 | Files larger than memory pass, and a slow reader does not harm others |
+| Automatic certificates through ACME, by HTTP and DNS, with wildcards and short-lived certificates | 1 | Renewal, a refusal and an unreachable issuer are tested |
+| Routes by host, path, method, header and body, redirects, rewrites, static files, compression | 1 | Each has tests for a match and for a refusal |
+| Sign-in at the door, address lists, client certificates, rate and size limits | 1 | Protected routes stay closed when sign-in cannot be checked |
 | HTTP/3 | 4 | Lifecycle, restart and attack tests pass, and it can be turned off alone |
 | Balancing, health, draining and slow rollout | 4 | A copy is taken out without a failed request |
 | Caching | 4 | A private answer is never stored or given to someone else |
@@ -46,6 +46,6 @@ Searchable settings, support center, bug reports and feature requests, version a
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T10:36:47+00:00 |
+| Last edited | 2026-12-25T12:03:34+00:00 |
