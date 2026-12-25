@@ -19,11 +19,11 @@ These are the makers' own notices. All 22 kinds of fault are in the [threat mode
 | Wish | Where | Stage |
 | --- | --- | --- |
 | Caching | [Traefik 878](https://github.com/traefik/traefik/issues/878) | 4 |
-| Back up from the interface | [Nginx Proxy Manager 168](https://github.com/NginxProxyManager/nginx-proxy-manager/issues/168) | 1 |
+| Back up from the interface | [Nginx Proxy Manager 168](https://github.com/NginxProxyManager/nginx-proxy-manager/issues/168) | 2 |
 | Drain a server | [Traefik 41](https://github.com/traefik/traefik/issues/41) | 4 |
-| Rate limits | [Nginx Proxy Manager 116](https://github.com/NginxProxyManager/nginx-proxy-manager/issues/116) | 2 |
-| Change settings in the interface | [Traefik 2481](https://github.com/traefik/traefik/issues/2481) | 1 |
-| Short-lived certificates | [Caddy 7441](https://github.com/caddyserver/caddy/issues/7441) | 2 |
+| Rate limits | [Nginx Proxy Manager 116](https://github.com/NginxProxyManager/nginx-proxy-manager/issues/116) | 1 |
+| Change settings in the interface | [Traefik 2481](https://github.com/traefik/traefik/issues/2481) | 2 |
+| Short-lived certificates | [Caddy 7441](https://github.com/caddyserver/caddy/issues/7441) | 1 |
 
 ## What the others do well
 
@@ -36,6 +36,6 @@ Same machine, rules and encryption: requests in a second, slowest answers, memor
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T11:27:17+00:00 |
+| Last edited | 2026-12-25T12:03:34+00:00 |

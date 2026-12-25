@@ -39,7 +39,7 @@ Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests,
 
 | Part | Plan |
 | --- | --- |
-| Caddy | A bridge that Gateway manages until its own engine has passed |
+| Caddy, Nginx, Traefik | Not used. Twin Run compares the engine with them, and Migration Studio reads their settings |
 | OpenSSL | Stays. Proven cryptography |
 | HTTP/2 | To be written in Codi |
 | QUIC and HTTP/3 | Open. OpenSSL's own QUIC is examined first |
@@ -51,6 +51,6 @@ Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests,
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T11:27:17+00:00 |
+| Last edited | 2026-12-25T12:03:34+00:00 |

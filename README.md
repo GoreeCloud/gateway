@@ -28,7 +28,7 @@ It is free and open source. There are no ads, trackers or paid features, and AI 
 | Web console | React and TypeScript with [GoreeCloud UI](https://github.com/GoreeCloud/gc-ui) |
 | First platform | Linux on x86-64 and 64-bit ARM |
 
-Gateway first manages an existing Caddy safely. Its own engine follows and has to prove, rule by rule, that it answers the same.
+Gateway is an alternative of its own to Caddy, Nginx and Traefik, and not a control panel for one of them. The engine comes first. It has to prove, rule by rule, that it answers as the gateway it replaces.
 
 ## Find your way around
 
@@ -52,6 +52,6 @@ Your Gateway will use your own servers, names, keys and accounts. No GoreeCloud 
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T11:27:17+00:00 |
+| Last edited | 2026-12-25T12:03:34+00:00 |
