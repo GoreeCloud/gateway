@@ -1,0 +1,9 @@
+build/
+__pycache__/
+.env
+*.env
+*.key
+*.pem
+*.p12
+*.sqlite
+*.log
