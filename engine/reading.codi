@@ -1,0 +1,107 @@
+// One Reading: a request is read once, into one form, and everything after that uses this form. What can be read in two ways is refused.
+// std.http has already refused unclear lengths, doubled hosts, hidden slashes and paths that lead out of their folder.
+use std.http
+
+pub struct Reading { pub site: Text, pub path: Text, pub target: Text, pub headers: List[http.Header] }
+
+pub fn read(r: http.Request, safe: Bool) -> Reading! {
+    if not is_method(r.method) { fail "405 this method is not passed on" }
+    let host = r.header("host").otherwise("")
+    if host == "" { fail "400 it does not say for whom it is" }
+    try check_path(r.path)
+    let site = host_name(host)
+    let target = written_path(r.path) + if r.query == "" { "" } else { "?" + r.query }
+    var headers = passing(r.headers)
+    headers.push(http.Header { name: "X-Forwarded-For", value: address_of(r.from) })
+    headers.push(http.Header { name: "X-Forwarded-Host", value: lower(host) })
+    headers.push(http.Header { name: "X-Forwarded-Proto", value: if safe { "https" } else { "http" } })
+    return Reading { site: site, path: r.path, target: target, headers: headers }
+}
+// Some programs merge two slashes, and others see an empty folder. So rules for one would not hold for the other.
+pub fn check_path(path: Text) -> ! {
+    if not path.starts_with("/") { fail "400 a path has to start with a slash" }
+    if path.contains("//") { fail "400 a path with two slashes in a row can be read in two ways" }
+    if path.contains("\\") { fail "400 a path with a backslash can be read in two ways" }
+    for part in path.split("/") { if part == "." or part == ".." { fail "400 the path leads out of its folder" } }
+    for i in 0..path.len { if path.byte(i) < 32 or path.byte(i) == 127 { fail "400 the path holds something that can't be seen" } }
+}
+// TRACE sends back what it gets, also what a browser hides from pages. CONNECT asks for a tunnel to anywhere.
+pub fn is_method(m: Text) -> Bool {
+    if m == "" or m.len > 32 or m == "TRACE" or m == "CONNECT" { return false }
+    for i in 0..m.len { if not ((m.byte(i) >= 65 and m.byte(i) <= 90) or m.byte(i) == 45) { return false } }
+    return true
+}
+// The name without a port, in small letters.
+pub fn host_name(host: Text) -> Text {
+    let end = if host.starts_with("[") { host.find("]") + 1 } else { host.find(":") }
+    return lower(if end < 1 { host } else { host.slice(0, end) })
+}
+fn address_of(from: Text) -> Text {
+    if from.starts_with("[") { return from.slice(1, from.find("]")) }
+    let colon = from.find(":")
+    // An address with several colons has no port here.
+    return if colon < 0 or from.slice(colon + 1, from.len).contains(":") { from } else { from.slice(0, colon) }
+}
+
+// Writes the path anew from what was understood, so the service can't understand something else. A semicolon is written as a sign of
+// the path, because some services cut the path there.
+pub fn written_path(path: Text) -> Text {
+    var out = ""
+    for i in 0..path.len {
+        let b = path.byte(i)
+        let plain = (b >= 97 and b <= 122) or (b >= 64 and b <= 90) or (b >= 47 and b <= 58) or (b >= 38 and b <= 46) or b == 33 or b == 36 or b == 61 or b == 95 or b == 126
+        out += if plain { path.slice(i, i + 1) } else { "%{HEX.slice(b / 16, b / 16 + 1)}{HEX.slice(b % 16, b % 16 + 1)}" }
+    }
+    return out
+}
+const HEX = "0123456789ABCDEF"
+
+// Headers for one connection. They end here, in both directions, together with those that `Connection` names.
+const ONE_CONNECTION = " connection keep-alive proxy-authenticate proxy-authorization proxy-connection te trailer transfer-encoding upgrade content-length "
+// What only this gateway may say about a visitor, or what std.http writes itself.
+const OURS = " host expect accept-encoding forwarded via true-client-ip client-ip x-client-ip x-real-ip x-cluster-client-ip cf-connecting-ip fastly-client-ip x-rewrite-url x-original-url x-original-uri x-original-method x-http-method-override x-http-method x-method-override "
+fn our_starts() -> List[Text] = ["x-forwarded-", "remote-", "x-remote-", "x-auth-", "x-authentik-", "x-authenticated-", "x-webauth-", "x-goreecloud-", "x-gateway-", "x-ssl-", "ssl-client-"]
+
+// The headers of a visitor that go on to a service. A name with anything but letters, digits and hyphens stops here: many programs read
+// `X_Forwarded_For` and `X-Forwarded-For` as the same.
+pub fn passing(headers: List[http.Header]) -> List[http.Header] {
+    let starts = our_starts()
+    let named = connection_words(headers)
+    return headers.filter(fn(h) -> Bool {
+        let name = lower(h.name)
+        return is_simple(name) and not ONE_CONNECTION.contains(" {name} ") and not OURS.contains(" {name} ") and not named.contains(name) and not starts.any(fn(s) = name.starts_with(s))
+    })
+}
+// The headers of a service that go back to a visitor.
+pub fn returning(headers: List[http.Header]) -> List[http.Header] {
+    let named = connection_words(headers)
+    return headers.filter(fn(h) -> Bool {
+        let name = lower(h.name)
+        return not ONE_CONNECTION.contains(" {name} ") and not named.contains(name) and name != "date" and name != "host"
+    })
+}
+fn connection_words(headers: List[http.Header]) -> List[Text] {
+    var out: List[Text] = []
+    for h in headers { if lower(h.name) == "connection" { for w in h.value.split(",") { out.push(lower(w.trim())) } } }
+    return out
+}
+fn is_simple(name: Text) -> Bool {
+    for i in 0..name.len {
+        let b = name.byte(i)
+        if not ((b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45) { return false }
+    }
+    return name != ""
+}
+pub fn lower(t: Text) -> Text {
+    var out = ""
+    var start = 0
+    for i in 0..t.len {
+        let b = t.byte(i)
+        if b >= 65 and b <= 90 {
+            out += t.slice(start, i) + SMALL.slice(b - 65, b - 64)
+            start = i + 1
+        }
+    }
+    return if start == 0 { t } else { out + t.slice(start, t.len) }
+}
+const SMALL = "abcdefghijklmnopqrstuvwxyz"

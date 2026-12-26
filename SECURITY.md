@@ -1,6 +1,6 @@
 # Security and privacy
 
-> Planned. Nothing here is implemented or tested yet. Threats and their tests are in the [threat model](docs/THREAT-MODEL.md).
+> Mostly planned. Rules 1 and 2 hold in the [first version of the engine](docs/ENGINE.md), and each request to a service has its own connection. Threats and their tests are in the [threat model](docs/THREAT-MODEL.md).
 
 ## Rules
 
@@ -25,6 +25,6 @@ Use [private vulnerability reporting](https://github.com/GoreeCloud/gateway/secu
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T11:27:17+00:00 |
+| Last edited | 2026-12-26T10:27:06+00:00 |

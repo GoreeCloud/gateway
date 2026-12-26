@@ -6,7 +6,7 @@ A self-hosted web gateway and reverse proxy. It encrypts connections, decides wh
 
 It is free and open source. There are no ads, trackers or paid features, and AI is optional and off.
 
-> **Planning.** This repository holds documents only. There is no application code, build or release yet.
+> **In development.** The [first version of the engine](docs/ENGINE.md) runs with made-up sites. It is not ready for real ones, and there is no release yet.
 
 ## What will set it apart
 
@@ -34,7 +34,7 @@ Gateway is an alternative of its own to Caddy, Nginx and Traefik, and not a cont
 
 - [Roadmap](docs/ROADMAP.md)
 - [Planned features](docs/PLANNED%20FEATURES.md) and [implemented features](docs/IMPLEMENTED%20FEATURES.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [The engine](docs/ENGINE.md) and [architecture](docs/ARCHITECTURE.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Integrations](docs/INTEGRATIONS.md)
 - [Competitive objectives](docs/COMPETITIVE-OBJECTIVES.md)
@@ -52,6 +52,6 @@ Your Gateway will use your own servers, names, keys and accounts. No GoreeCloud 
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.3 |
+| Internal document revision | rev.4 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T12:03:34+00:00 |
+| Last edited | 2026-12-26T10:27:06+00:00 |

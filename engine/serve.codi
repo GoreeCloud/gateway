@@ -1,0 +1,145 @@
+// Takes requests, finds their route, and passes both directions on bit by bit.
+use engine.reading
+use engine.settings
+use std.http
+use std.net
+use std.tasks
+
+pub struct Shown { pub chain: Text, pub key: Secret[Text] }
+
+// Serves until the program is asked to stop. `ready` gets the port, and `trouble` what the owner should know. Neither gets paths, headers
+// or anything else that says what a visitor looked at.
+pub fn run(s: settings.Settings, keys: List[Shown], ready: fn(Int), trouble: fn(Text)) -> ! uses net.listen, net.connect, clock {
+    var how = http.on(s.port)
+    how.place.address = s.address
+    how.place.at_once = s.connections
+    how.place.limit = s.pause
+    how.body = s.most
+    how.idle = s.idle
+    how.names = s.sites.map(fn(x) = x.name)
+    // Which other websites may send something is for each service to decide.
+    how.guests = ["*"]
+    for k in keys { how.place = how.place.with_certificate(k.chain, k.key) }
+    try net.listen(how.place, fn(l) -> ! {
+        ready(l.port)
+        try http.serve_calls_at(l, how, fn(x) = answer(x, s, keys.len > 0, trouble), fn(why) { trouble(shortened(why)) })
+    })
+}
+// What std.http reports starts with the method and the path. The path says what somebody looked at, so it stays out.
+fn shortened(why: Text) -> Text {
+    let slash = why.find(" /")
+    let colon = why.find(": ")
+    return if slash > 0 and colon > slash { why.slice(colon + 2, why.len) } else { why }
+}
+
+fn answer(x: http.Call, s: settings.Settings, safe: Bool, trouble: fn(Text)) -> ! uses net.connect, clock {
+    let seen = reading.read(x.request, safe) catch why {
+        try x.answer(said(try why.slice(0, 3).parse_int()))
+        return
+    }
+    let site = match s.site(seen.site) {
+        Some(v) => v
+        None => {
+            try x.answer(said(421))
+            return
+        }
+    }
+    let route = match site.route(seen.path) {
+        Some(v) => v
+        None => {
+            try x.answer(said(404))
+            return
+        }
+    }
+    if route.access != settings.Access.Public {
+        try x.answer(said(403))
+        return
+    }
+    if route.methods.len > 0 and not route.methods.contains(x.request.method) {
+        try x.answer(said(405).with_header("Allow", route.methods.join(", ")))
+        return
+    }
+    if x.size.otherwise(0) > route.most {
+        try x.answer(said(413))
+        return
+    }
+    try pass(x, seen, route, site.name, s, trouble)
+}
+
+fn pass(x: http.Call, seen: reading.Reading, route: settings.Route, name: Text, s: settings.Settings, trouble: fn(Text)) -> ! uses net.connect, clock {
+    var q = http.ask(x.request.method, route.service + seen.target)
+    q.headers = seen.headers
+    q.limit = s.pause
+    q.most = ANY
+    try tasks.share(NOTHING, fn(state) -> ! {
+        ask(x, q, route.most, state) catch why {
+            let now = try state.get()
+            // Half an answer can't be taken back, and what the visitor did wrong is told by std.http.
+            if now == ANSWERED or is_status(why) { fail why }
+            if now == TOO_LARGE {
+                try x.answer(said(413))
+                return
+            }
+            let late = why.contains("took longer than") or why.contains("takes too long")
+            trouble("{name}, route {route.path}: {why}")
+            try x.answer(said(if late { 504 } else { 502 }))
+        }
+    })
+}
+fn ask(x: http.Call, q: http.Question, most: Int, state: tasks.Shared[Int]) -> ! uses net.connect, clock {
+    let back = fn(r: http.Response, body: http.Incoming) -> ! {
+        try state.set(ANSWERED)
+        let head = http.Response { status: r.status, headers: reading.returning(r.headers), body: "" }
+        if r.status == 204 or r.status == 304 {
+            try x.answer(head)
+            return
+        }
+        // An answer to HEAD says how long the body would be, and has none.
+        let size = if x.request.method == "HEAD" { length_of(r) } else { body.size }
+        try x.stream(head, size, fn(out) -> ! { let n = try body.pieces(fn(p) = out.send(p)) })
+    }
+    if x.size == Option.Some(0) {
+        try q.open(back)
+        return
+    }
+    try tasks.share(0, fn(count) = q.open_sending(x.size, fn(out) -> ! {
+        let n = try x.pieces(fn(p) -> ! {
+            let now = (try count.get()) + p.len
+            if now > most {
+                try state.set(TOO_LARGE)
+                fail "the body is too large for this route"
+            }
+            try count.set(now)
+            try out.send(p)
+        })
+    }, back))
+}
+const NOTHING = 0
+const ANSWERED = 1
+const TOO_LARGE = 2
+// The service decides how much it sends. It passes through and is never held.
+const ANY = 4611686018427387903
+
+fn length_of(r: http.Response) -> Option[Int] {
+    let n = r.header("content-length").otherwise("").parse_int() catch _ { return Option.None }
+    return if n < 0 { Option.None } else { Option.Some(n) }
+}
+fn is_status(why: Text) -> Bool {
+    let n = why.slice(0, if why.len < 3 { why.len } else { 3 }).parse_int() catch _ { return false }
+    return why.len > 4 and why.slice(3, 4) == " " and n >= 400 and n < 600
+}
+// Plain words until the pages for visitors are drawn and approved.
+fn said(status: Int) -> http.Response {
+    let words = match status {
+        400 => "This request can't be understood."
+        403 => "This is closed."
+        404 => "There is nothing here."
+        405 => "This can't be done here."
+        413 => "This is too large."
+        421 => "This website is not here."
+        502 => "The service behind this address can't be reached at the moment."
+        504 => "The service behind this address takes too long to answer."
+        _ => "Something went wrong."
+    }
+    return http.plain(words + "\n").with_status(status).with_header("Cache-Control", "no-store")
+}
