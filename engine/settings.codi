@@ -1,0 +1,165 @@
+// The settings of the engine. A file with anything unknown, missing, doubled or unclear is refused as a whole, so that a slip of the
+// pen never opens something. Nothing is public unless its route says so.
+use engine.reading
+use std.json
+
+pub enum Access { Public, Closed }
+pub struct Route { pub path: Text, pub service: Text, pub access: Access, pub most: Int, pub methods: List[Text] }
+pub struct Site { pub name: Text, pub routes: List[Route] }
+pub struct Settings { pub address: Text, pub port: Int, pub certificate: Text, pub key: Text, pub connections: Int, pub most: Int, pub pause: Int, pub idle: Int, pub sites: List[Site] }
+
+pub fn Settings.site(s: Settings, name: Text) -> Option[Site] = s.sites.find(fn(x) = x.name == name)
+// The route with the longest path that covers this one. "/a" covers "/a" and "/a/b", and not "/ab". A closed route also covers other
+// spellings, because "/Admin" and "/admin" are the same page for many services.
+pub fn Site.route(s: Site, path: Text) -> Option[Route] {
+    var best: Option[Route] = Option.None
+    var most = -1
+    let small = reading.lower(path)
+    for r in s.routes {
+        let here = if r.access == Access.Closed { covers(reading.lower(r.path), small) } else { covers(r.path, path) }
+        if here and r.path.len > most {
+            best = Option.Some(r)
+            most = r.path.len
+        }
+    }
+    return best
+}
+fn covers(route: Text, path: Text) -> Bool = route == "/" or path == route or path.starts_with(route + "/")
+
+pub fn parse(source: Text) -> Settings! {
+    let all = try known(try json.parse(source), "the settings", ["version", "listen", "limits", "sites"])
+    if (try all.number("version", 0, 1000000)) != 1 { fail "`version` has to be 1, the only form that this gateway knows" }
+    let listen = try known(try all.needed("listen"), "`listen`", ["address", "port", "certificate", "key"])
+    let limits = try known(all.fields.get("limits").otherwise(json.Json.Object([])), "`limits`", ["connections", "body", "pause_ms", "idle_ms"])
+    let most = try limits.number_or("body", 100000000, 0, MOST_BODY)
+    var s = Settings {
+        address: try listen.word("address"), port: try listen.number("port", 0, 65535), certificate: try listen.word_or("certificate", ""), key: try listen.word_or("key", ""),
+        connections: try limits.number_or("connections", 64, 1, 250), most: most, pause: try limits.number_or("pause_ms", 30000, 100, 600000), idle: try limits.number_or("idle_ms", 5000, 100, 600000), sites: []
+    }
+    if (s.certificate == "") != (s.key == "") { fail "`listen` needs both a certificate and its key, or neither" }
+    let sites = try items(try all.needed("sites"), "`sites`")
+    if sites.len == 0 { fail "`sites` is empty, so there would be nothing to serve" }
+    for j in sites {
+        let site = try site_from(j, s)
+        if s.site(site.name).is_some() { fail "the site {site.name} is there twice" }
+        s.sites.push(site)
+    }
+    return s
+}
+const MOST_BODY = 1000000000000000
+
+fn site_from(j: json.Json, s: Settings) -> Site! {
+    let site = try known(j, "a site", ["name", "routes"])
+    let name = try site.word("name")
+    if not is_name(name) { fail "`{name}` can't be the name of a site; write it in small letters, such as photos.example.org" }
+    var out = Site { name: name, routes: [] }
+    for r in try items(try site.needed("routes"), "`routes` of {name}") {
+        let route = try route_from(r, name, s)
+        if out.routes.any(fn(x) = x.path == route.path) { fail "{name} has two routes for {route.path}" }
+        out.routes.push(route)
+    }
+    if out.routes.len == 0 { fail "{name} has no routes" }
+    return out
+}
+fn route_from(j: json.Json, name: Text, s: Settings) -> Route! {
+    let r = try known(j, "a route of {name}", ["path", "service", "access", "body", "methods"])
+    let path = try r.word("path")
+    reading.check_path(path) catch why { fail "the route `{path}` of {name}: {why.slice(4, why.len)}" }
+    if path != "/" and path.ends_with("/") { fail "the route `{path}` of {name} ends with a slash; without it, it covers the same and the path itself" }
+    let place = "the route {path} of {name}"
+    let word = try r.word("access")
+    let access = if word == "public" { Access.Public } else { if word == "closed" { Access.Closed } else { fail "{place}: `access` is `public` or `closed`, and not `{word}`" } }
+    let service = try r.word_or("service", "")
+    if access == Access.Closed and service != "" { fail "{place} is closed, so it has no service" }
+    if access == Access.Public { check_service(service, s) catch why { fail "{place}: {why}" } }
+    var methods: List[Text] = []
+    match r.fields.get("methods") {
+        Some(l) => {
+            for m in try items(l, "`methods` of {place}") {
+                match m {
+                    Text(t) => {
+                        if not reading.is_method(t) or methods.contains(t) { fail "{place}: `{t}` is not a method, or is there twice" }
+                        methods.push(t)
+                    }
+                    _ => fail "{place}: `methods` holds something that is not text"
+                }
+            }
+            if methods.len == 0 { fail "{place}: `methods` is empty, so nothing could pass; use `closed` for that" }
+        }
+        None => {}
+    }
+    return Route { path: path, service: service, access: access, most: try r.number_or("body", s.most, 0, s.most), methods: methods }
+}
+// Only where the service is. A path in it would be a second place that decides where a request goes.
+fn check_service(service: Text, s: Settings) -> ! {
+    let skip = if service.starts_with("http://") { 7 } else { if service.starts_with("https://") { 8 } else { fail "`service` has to start with http:// or https://" } }
+    let rest = service.slice(skip, service.len)
+    let colon = if rest.starts_with("[") { rest.find("]:") + 1 } else { rest.find(":") }
+    if colon < 1 { fail "`service` has to name a computer and a port, such as http://127.0.0.1:9000" }
+    let host = rest.slice(0, colon)
+    let digits = rest.slice(colon + 1, rest.len)
+    let port = digits.parse_int() catch _ { 0 }
+    if port < 1 or port > 65535 or "{port}" != digits { fail "`service` has to end with its port, and nothing after it" }
+    if not is_name(host) and not is_ip6(host) { fail "`{host}` is not a computer" }
+    let own = host == "localhost" or host.starts_with("127.") or host == "[::1]" or host == s.address
+    if own and port == s.port { fail "this is the gateway itself, so a request would go round in circles" }
+}
+fn is_name(t: Text) -> Bool {
+    if t.len > 253 { return false }
+    for part in t.split(".") {
+        if part == "" or part.len > 63 or part.starts_with("-") or part.ends_with("-") { return false }
+        for i in 0..part.len {
+            let b = part.byte(i)
+            if not ((b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45) { return false }
+        }
+    }
+    return true
+}
+fn is_ip6(t: Text) -> Bool {
+    if not t.starts_with("[") or not t.ends_with("]") or t.len < 4 { return false }
+    for i in 1..t.len - 1 {
+        let b = t.byte(i)
+        if not ((b >= 97 and b <= 102) or (b >= 48 and b <= 58)) { return false }
+    }
+    return true
+}
+
+// An object of which every name is known, and there once.
+struct Part { place: Text, fields: Map[Text, json.Json] }
+fn known(j: json.Json, place: Text, names: List[Text]) -> Part! {
+    let list = match j {
+        Object(f) => f
+        _ => fail "{place} has to be an object, in curly brackets"
+    }
+    var out: Map[Text, json.Json] = Map.new()
+    for f in list {
+        if not names.contains(f.name) { fail "{place} has `{f.name}`, which this gateway does not know; it knows {names.join(", ")}" }
+        if out.has(f.name) { fail "{place} has `{f.name}` twice" }
+        out.set(f.name, f.value)
+    }
+    return Part { place: place, fields: out }
+}
+fn items(j: json.Json, place: Text) -> List[json.Json]! = match j {
+    List(l) => l
+    _ => fail "{place} has to be a list, in square brackets"
+}
+fn Part.needed(p: Part, name: Text) -> json.Json! = match p.fields.get(name) {
+    Some(v) => v
+    None => fail "{p.place} needs `{name}`"
+}
+fn Part.word(p: Part, name: Text) -> Text! = match try p.needed(name) {
+    Text(t) => if t == "" { fail "`{name}` of {p.place} is empty" } else { t }
+    _ => fail "`{name}` of {p.place} has to be text"
+}
+fn Part.word_or(p: Part, name: Text, otherwise: Text) -> Text! {
+    if not p.fields.has(name) { return otherwise }
+    return p.word(name)
+}
+fn Part.number(p: Part, name: Text, least: Int, most: Int) -> Int! = match try p.needed(name) {
+    Number(n) => if n < least or n > most { fail "`{name}` of {p.place} has to be from {least} to {most}, and not {n}" } else { n }
+    _ => fail "`{name}` of {p.place} has to be a whole number"
+}
+fn Part.number_or(p: Part, name: Text, otherwise: Int, least: Int, most: Int) -> Int! {
+    if not p.fields.has(name) { return otherwise }
+    return p.number(name, least, most)
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "listen": { "address": "127.0.0.1", "port": 8080 },
+  "limits": { "connections": 64, "body": 100000000, "pause_ms": 30000, "idle_ms": 5000 },
+  "sites": [
+    {
+      "name": "photos.example.test",
+      "routes": [
+        { "path": "/", "access": "public", "service": "http://127.0.0.1:9001" },
+        { "path": "/admin", "access": "closed" }
+      ]
+    },
+    {
+      "name": "notes.example.test",
+      "routes": [
+        { "path": "/", "access": "public", "service": "http://127.0.0.1:9002", "methods": ["GET", "HEAD"] },
+        { "path": "/upload", "access": "public", "service": "http://127.0.0.1:9002", "methods": ["POST"], "body": 5000000 }
+      ]
+    }
+  ]
+}

@@ -14,3 +14,20 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/check_docs.py
+  # The engine is built by one exact revision of the Codi compiler.
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: GoreeCloud/codi
+          ref: f9b9a7aba583ac938e039687cb5cc87eca9b02e3 # 0.0.31
+          path: .codi
+          persist-credentials: false
+      - run: cargo build --release --locked
+        working-directory: .codi
+      - run: python3 tests/engine.py .codi/target/release/codi 1000

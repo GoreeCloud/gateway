@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Nothing is built.
+This is the intended design. Only the [first version of the engine](ENGINE.md) is built.
 
 ```text
 Visitors ──► Engine ──► services
@@ -33,7 +33,7 @@ One checked, versioned form in JSON is the truth. The console, command line and 
 
 ## What Codi needs first
 
-Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests, SQLite and sign-in. It does not have streaming over HTTP, WebSockets, HTTP/2, compression, HTTP/3, private sockets, client certificates, several certificates on one address, or certificate requests for ACME. These are built into Codi.
+Codi 0.0.31 has encrypted connections, HTTP/1.1 that refuses ambiguous requests, streaming, SQLite and sign-in. It does not have WebSockets, HTTP/2, compression, HTTP/3, private sockets, client certificates, several certificates on one address, or certificate requests for ACME. These are built into Codi.
 
 ## Outside parts
 
@@ -51,6 +51,6 @@ Codi 0.0.25 has encrypted connections, HTTP/1.1 that refuses ambiguous requests,
 | Document control | Value |
 | --- | --- |
 | Status | Planning |
-| Internal document revision | rev.3 |
+| Internal document revision | rev.4 |
 | External document version | 1.0.0 |
-| Last edited | 2026-12-25T12:03:34+00:00 |
+| Last edited | 2026-12-26T10:27:06+00:00 |

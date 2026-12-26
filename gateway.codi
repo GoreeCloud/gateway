@@ -1,0 +1,66 @@
+// GoreeCloud Gateway: one way in for everything that comes from the network. This is the first version of the engine. See docs/ENGINE.md.
+use engine.reading
+use engine.serve
+use engine.settings
+use std.files
+use std.http
+
+const USAGE = "usage: gateway check FILE | gateway explain FILE ADDRESS | gateway serve FILE"
+const MOST_FILE = 1048576
+
+fn load(path: Text) -> settings.Settings! uses fs.read {
+    let file = files.read(path, MOST_FILE) catch why { fail "{path}: {why}" }
+    return settings.parse(file.data) catch why { fail "{path}: {why}" }
+}
+// Whoever can read the key can pretend to be this gateway.
+fn load_key(path: Text) -> Secret[Text]! uses fs.read {
+    let file = try files.read(path, MOST_FILE)
+    if file.info.mode % 64 != 0 { fail "{path}: others on this computer may read this key; allow only its owner" }
+    return secret(file.data)
+}
+// Says what would happen to a request, without sending it.
+fn explain(s: settings.Settings, address: Text) -> Text! {
+    let start = address.find("://")
+    let rest = if start < 0 { address } else { address.slice(start + 3, address.len) }
+    let slash = rest.find("/")
+    let host = if slash < 0 { rest } else { rest.slice(0, slash) }
+    let path = try http.decode((if slash < 0 { "/" } else { rest.slice(slash, rest.len) }).split("?")[0])
+    try reading.check_path(path)
+    let name = reading.host_name(host)
+    let site = match s.site(name) {
+        Some(v) => v
+        None => { return "Refused. No site here is called {name}." }
+    }
+    let route = match site.route(path) {
+        Some(v) => v
+        None => { return "Not found. {name} has no route for {path}." }
+    }
+    return match route.access {
+        Closed => "Refused. The route {route.path} of {name} is closed."
+        Public => "Passed on to {route.service}, by the route {route.path} of {name}. Anyone who reaches this gateway can open it."
+    }
+}
+
+fn main() -> ! uses io, env, fs.read, net.listen, net.connect, clock {
+    let words = args()
+    if words.len == 2 and words[0] == "check" {
+        let s = try load(words[1])
+        var routes = 0
+        for site in s.sites { routes += site.routes.len }
+        print("The settings are complete. Sites: {s.sites.len}, routes: {routes}")
+        return
+    }
+    if words.len == 3 and words[0] == "explain" {
+        print(try explain(try load(words[1]), words[2]))
+        return
+    }
+    if words.len == 2 and words[0] == "serve" {
+        let s = try load(words[1])
+        var keys: List[serve.Shown] = []
+        if s.certificate != "" { keys.push(serve.Shown { chain: try read_file(s.certificate), key: try load_key(s.key) }) }
+        try serve.run(s, keys, fn(port) { print("ready on {s.address}, port {port}") }, fn(why) { print("trouble: {why}") })
+        print("ended")
+        return
+    }
+    fail USAGE
+}
